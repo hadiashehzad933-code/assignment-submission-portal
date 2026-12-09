@@ -15,6 +15,9 @@ pipeline {
             steps {
                 sh 'python3 --version'
                 sh 'python3 -m pip --version'
+                sh 'echo "Job Name: $JOB_NAME"'
+                sh 'echo "Build Number: $BUILD_NUMBER"'
+                sh 'echo "Agent Name: $NODE_NAME"'
             }
         }
 

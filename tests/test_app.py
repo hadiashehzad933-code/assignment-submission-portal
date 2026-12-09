@@ -36,7 +36,7 @@ def test_valid_submission_is_saved_and_displayed(client):
         "submission_url": "https://github.com"
     })
 
-    assert response.status_code == 500
+    assert response.status_code == 200
     assert b"Assignment submitted successfully!" in response.data
     assert b"Ali Khan" in response.data
     assert b"FA23-BAI-050" in response.data

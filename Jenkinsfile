@@ -33,24 +33,20 @@ pipeline {
                 sh 'python3 -m pytest -v --import-mode=importlib tests/ --junitxml=reports/junit.xml'
             }
         }
+    }
 
-        stage('Generate Report') {
-            steps {
-                sh 'python3 generate_report.py'
-            }
-        }
+    post {
+        always {
+            script {
+                sh 'python3 generate_report.py || true'
 
-        stage('Archive Artifacts') {
-            steps {
                 archiveArtifacts artifacts: 'test-report.json, reports/junit.xml',
                                  allowEmptyArchive: true
-            }
-        }
 
-        stage('Send Report') {
-            steps {
-                sh 'curl -X POST -H "Content-Type: application/json" --data-binary "@test-report.json" http://host.docker.internal:5001/report'
+                sh 'curl -X POST -H "Content-Type: application/json" --data-binary "@test-report.json" http://host.docker.internal:5001/report || true'
             }
         }
     }
 }
+
+          

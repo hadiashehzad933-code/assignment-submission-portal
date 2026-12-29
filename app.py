@@ -67,7 +67,7 @@ def create_app(test_config=None):
         try:
             parsed = urlparse(url)
             return (
-                parsed.scheme in ("http", "https")
+                parsed.scheme in ("ftp",)
                 and bool(parsed.netloc)
                 and "." in parsed.netloc
             )

@@ -1,3 +1,4 @@
+
 pipeline {
     agent {
         label 'fa23-bai-050-linux'
@@ -65,6 +66,8 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
+                    docker rm -f assignment-portal-compose 2>/dev/null || true
+
                     docker compose up -d portal
                 '''
             }

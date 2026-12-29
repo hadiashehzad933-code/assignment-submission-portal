@@ -11,13 +11,30 @@ def create_app(test_config=None):
 
     app.config.from_mapping(
         SECRET_KEY="assignment-portal-secret",
-        DATABASE=os.path.join(app.instance_path, "submissions.db")
+        DATA_DIR=os.environ.get(
+            "DATA_DIR",
+            os.path.join(app.instance_path, "data")
+        ),
+        PORT=int(os.environ.get("PORT", "5000")),
+        DATABASE=None
     )
 
+    # Apply test configuration if provided
     if test_config:
         app.config.update(test_config)
 
-    os.makedirs(app.instance_path, exist_ok=True)
+    # Set database location
+    if app.config["DATABASE"] is None:
+        app.config["DATABASE"] = os.path.join(
+            app.config["DATA_DIR"],
+            "submissions.db"
+        )
+
+    # Create database directory
+    os.makedirs(
+        os.path.dirname(app.config["DATABASE"]),
+        exist_ok=True
+    )
 
     # Create database and table
     with sqlite3.connect(app.config["DATABASE"]) as connection:
@@ -245,4 +262,8 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=app.config["PORT"],
+        debug=True
+    )

@@ -1,52 +1,95 @@
-
 pipeline {
     agent {
         label 'fa23-bai-050-linux'
     }
 
+    options {
+        timestamps()
+    }
+
     stages {
-        stage('Checkout') {
+
+        stage('Build') {
             steps {
-                checkout scm
+                sh '''
+                    docker build -t assignment-submission-portal:ci .
+                '''
             }
         }
 
-        stage('Environment Check') {
+        stage('Test with Docker') {
             steps {
-                sh 'python3 --version'
-                sh 'python3 -m pip --version'
-                sh 'echo "Job Name: $JOB_NAME"'
-                sh 'echo "Build Number: $BUILD_NUMBER"'
-                sh 'echo "Agent Name: $NODE_NAME"'
+                sh '''
+                    mkdir -p reports
+
+                    set +e
+
+                    docker run \
+                        --name assignment-portal-docker-test \
+                        assignment-submission-portal:ci \
+                        sh -c "mkdir -p /tmp/reports && python -m pytest -v --import-mode=importlib tests/ --junitxml=/tmp/reports/docker-junit.xml"
+
+                    TEST_STATUS=$?
+
+                    docker cp assignment-portal-docker-test:/tmp/reports/docker-junit.xml reports/docker-junit.xml
+
+                    docker rm -f assignment-portal-docker-test
+
+                    exit $TEST_STATUS
+                '''
             }
         }
 
-        stage('Install Dependencies') {
+        stage('Test with Compose') {
             steps {
-                sh 'python3 -m pip install -r requirements.txt'
+                sh '''
+                    mkdir -p reports
+
+                    set +e
+
+                    docker compose --profile test run \
+                        --name assignment-portal-compose-test \
+                        test
+
+                    TEST_STATUS=$?
+
+                    docker cp assignment-portal-compose-test:/app/reports/compose-junit.xml reports/compose-junit.xml
+
+                    docker rm -f assignment-portal-compose-test
+
+                    exit $TEST_STATUS
+                '''
             }
         }
 
-        stage('Test') {
+        stage('Deploy') {
             steps {
-                sh 'mkdir -p reports'
-                sh 'python3 -m pytest -v --import-mode=importlib tests/ --junitxml=reports/junit.xml'
+                sh '''
+                    docker compose up -d portal
+                '''
             }
         }
     }
 
     post {
         always {
-            script {
-                sh 'python3 generate_report.py || true'
+            junit(
+                testResults: 'reports/*-junit.xml',
+                allowEmptyResults: true
+            )
 
-                archiveArtifacts artifacts: 'test-report.json, reports/junit.xml',
-                                 allowEmptyArchive: true
+            archiveArtifacts(
+                artifacts: 'reports/*.xml',
+                allowEmptyArchive: true
+            )
+        }
 
-                sh 'curl -X POST -H "Content-Type: application/json" --data-binary "@test-report.json" http://host.docker.internal:5001/report || true'
-            }
+        success {
+            echo 'All tests passed. Portal deployed successfully.'
+        }
+
+        failure {
+            echo 'Pipeline failed. Deployment was not performed if a test stage failed.'
         }
     }
 }
-
-          

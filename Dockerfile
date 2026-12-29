@@ -1,14 +1,16 @@
-FROM jenkins/inbound-agent:latest-jdk21
+FROM python:3.12-slim
 
-USER root
+WORKDIR /app
 
-RUN apt-get update && apt-get install -y \
-    python3 \
-    python3-pip \
-    curl \
-    git \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
 
-ENV PIP_BREAK_SYSTEM_PACKAGES=1
+RUN pip install --no-cache-dir -r requirements.txt
 
-USER jenkins
+COPY . .
+
+ENV DATA_DIR=/app/data
+ENV PORT=5000
+
+EXPOSE 5000
+
+CMD ["python", "app.py"]

@@ -1,0 +1,12 @@
+﻿.venv/
+__pycache__/
+.pytest_cache/
+.git/
+.gitignore
+instance/
+reports/
+actions-runner/
+*.pyc
+*.db
+test-report.json
+app_backup.py
